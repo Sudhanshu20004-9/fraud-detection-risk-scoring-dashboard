@@ -1,0 +1,77 @@
+SELECT TOP 10 * FROM transactions;
+SELECT COUNT(*) AS total_rows FROM transactions; --for checking total rows#
+SELECT *
+FROM transactions
+WHERE amount IS NULL
+   OR transaction_hour IS NULL        --for checking null values if there are present
+   OR merchant_category IS NULL;
+SELECT is_fraud, COUNT(*) 
+FROM transactions                  --for checking fraud distribution
+GROUP BY is_fraud;
+
+ALTER TABLE transactions
+ADD amount_category VARCHAR(20); --adding new column in the dataset
+select * from transactions;
+
+UPDATE transactions
+SET amount_category =
+    CASE 
+        WHEN amount < 1000 THEN 'Low'
+        WHEN amount BETWEEN 1000 AND 5000 THEN 'Medium'  --adding and categorizing the new column
+        ELSE 'High'
+    END;
+select * from transactions;
+
+ALTER TABLE transactions
+ADD time_category VARCHAR(20); --adding new column 2
+UPDATE transactions
+SET time_category =
+    CASE 
+        WHEN transaction_hour BETWEEN 6 AND 12 THEN 'Morning'
+        WHEN transaction_hour BETWEEN 12 AND 18 THEN 'Afternoon' --time category
+        WHEN transaction_hour BETWEEN 18 AND 24 THEN 'Evening'
+        ELSE 'Night'
+    END;
+select * from transactions;
+
+ALTER TABLE transactions
+ADD device_category VARCHAR(20);  --column 3
+UPDATE transactions
+SET device_category =
+    CASE 
+        WHEN device_trust_score < 30 THEN 'Low Trust'
+        WHEN device_trust_score BETWEEN 30 AND 70 THEN 'Medium' --trust logic
+        ELSE 'High Trust'
+    END;
+select * from transactions;
+
+ALTER TABLE transactions
+ADD risk_score INT;   --column4
+UPDATE transactions
+SET risk_score = 
+    (CASE WHEN amount > 5000 THEN 20 ELSE 0 END) +
+    (CASE WHEN foreign_transaction = 1 THEN 25 ELSE 0 END) +
+    (CASE WHEN location_mismatch = 1 THEN 20 ELSE 0 END) +
+    (CASE WHEN device_trust_score < 30 THEN 25 ELSE 0 END) +   --risk score logic
+    (CASE WHEN velocity_last_24h > 10 THEN 20 ELSE 0 END) +
+    (CASE WHEN transaction_hour BETWEEN 0 AND 5 THEN 15 ELSE 0 END);
+select * from transactions;
+
+ALTER TABLE transactions
+ADD risk_level VARCHAR(20);  --column 5
+UPDATE transactions
+SET risk_level =
+    CASE 
+        WHEN risk_score >= 70 THEN 'High Risk'   --risk level column logic
+        WHEN risk_score >= 40 THEN 'Medium Risk'
+        ELSE 'Low Risk'
+    END;
+select * from transactions;
+
+SELECT TOP 20 transaction_id, amount, risk_score, risk_level
+FROM transactions
+ORDER BY risk_score DESC;
+
+CREATE VIEW fraud_analysis AS
+SELECT *
+FROM transactions;
